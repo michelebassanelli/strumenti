@@ -41,6 +41,7 @@ function App() {
         )}
         {currentView.view === 'detail' && currentView.codice && (
           <StrumentoDetail 
+            key={currentView.codice}
             codice={currentView.codice} 
             onNavigate={navigateTo} 
           />

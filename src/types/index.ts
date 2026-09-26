@@ -47,7 +47,7 @@ export interface Contratto {
 export interface Documento {
   id: string;
   nome: string;
-  tipo: "manuale" | "scheda_tecnica" | "altra_documentazione";
+  tipo: "manuale" | "scheda_tecnica" | "file_tecnici" | "configurazioni" | "altra_documentazione";
 }
 
 export interface Configurazione {
@@ -60,6 +60,7 @@ export interface Configurazione {
 export interface StrumentoAccessorio {
   id: string | null;
   codice: string;
+  codArticolo?: string | null;
   modello: string | null;
   descrizione: string;
   destinazione: string;
@@ -82,7 +83,7 @@ export interface StrumentoAccessorio {
   dataScadenzaCertificazione?: string | null;
   note?: string | null;
   configurazione?: string | null;
-  softwareFirmware?: SoftwareFirmware[] | null;
+  softwareFirmwareStrum?: SoftwareFirmware[] | null;
   documenti?: Documento[] | null;
   configurazioni?: Configurazione[] | null;
   interventi: Interventi[];
@@ -92,6 +93,7 @@ export interface StrumentoAccessorio {
 
 export interface ElencoStrumenti {
   codice: string;
+  codArticolo: string;
   modello: string | null;
   famiglia: string;
   descrizione: string;
@@ -125,4 +127,32 @@ export interface StrumentoFiltri {
   installatoSuStrumento?: string;
   matricolaInterna?: string;
   matricolaFornitore?: string;
+}
+
+export interface AttachmentDTO {
+  id?: number;
+  docnumber?: number;
+  revision?: number;
+  filename?: string;
+  filepath?: string;
+  originalname?: string;
+  device?: number; // 0: Hd 1: Cd
+  cdlabel?: string;
+  comment?: string;
+  importdate?: string;
+  user?: number;
+  userCompleteName?: string;
+  block?: number; // 0: None 1: Active 2: Marked
+  compliantcopy?: boolean;
+  footprint?: string;
+  checksend?: boolean;
+  aosflag?: boolean;
+  access?: number; // 0: Access_Denied 1: Read_Only 2: Edit 4: Full_Trust -1: None
+  saveType?: number; // 0: File_System 1: Database
+  filesize?: number;
+  kind?: number; // 0: ExternalAttachement 1: InternalAttachement
+  attachedDocnumber?: number;
+  ixCheck?: boolean;
+  attachmentRevision?: number;
+  compressionMode?: number; // 0: None 1: CompressChilkat91 2: CompressChilkat95 3: CompressChilkat95AndCryptoAes256
 }

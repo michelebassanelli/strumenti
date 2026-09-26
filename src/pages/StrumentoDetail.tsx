@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Form, Input, Select, Button, Tabs, message, Table, DatePicker, Row, Col, Space, Card, InputNumber, ConfigProvider, Drawer, Popconfirm, Spin, Upload, Tag, Tooltip } from 'antd';
-import { SaveOutlined, EyeOutlined, PlusOutlined, MinusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined, FilePdfOutlined, ToolOutlined, FileTextOutlined, UploadOutlined } from '@ant-design/icons';
+import { SaveOutlined, EyeOutlined, PlusOutlined, MinusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined, FilePdfOutlined, ToolOutlined, FileTextOutlined, UploadOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { getStrumento, getStrumenti, saveStrumento, getDocumentContent, uploadDocument, deleteDocument } from '../api/strumenti';
+import { getStrumento, getStrumenti, saveStrumento, getDocumentContent, uploadDocument, deleteDocument, getRapportinoDetail } from '../api/strumenti';
+import { generateRapportinoPdf } from '../pdf/rapportinoPdf';
 import type { StrumentoAccessorio, ElencoStrumenti, SoftwareFirmware, Interventi, Documento, Configurazione, Contratto } from '../types';
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 
 interface FormValues {
   codice: string;
+  codArticolo?: string | null;
   modello: string | null;
   tipologia: "Strumento" | "Accessorio";
   descrizione: string;
@@ -77,8 +79,41 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
 
   // States for Documenti list
   const [documentiList, setDocumentiList] = useState<Documento[]>([]);
-  const [uploadingDocType, setUploadingDocType] = useState<'manuale' | 'scheda_tecnica' | 'altra_documentazione' | null>(null);
+  const [uploadingDocType, setUploadingDocType] = useState<Documento['tipo'] | null>(null);
   const [hasInitializedForm, setHasInitializedForm] = useState(false);
+  const [loadingPdfId, setLoadingPdfId] = useState<string | null>(null);
+
+  const handlePrintRapportino = async (codRapportino: string) => {
+    if (!codRapportino) return;
+    setLoadingPdfId(codRapportino);
+    try {
+      const detail = await getRapportinoDetail(codRapportino);
+      console.log(detail)
+      await generateRapportinoPdf(detail);
+    } catch (error) {
+      console.error("Errore durante il recupero del rapportino:", error);
+      message.error("Impossibile recuperare il rapportino per la stampa.");
+    } finally {
+      setLoadingPdfId(null);
+    }
+  };
+
+  const PREFIX_MAP: Record<Documento['tipo'], string> = {
+    manuale: 'MANU',
+    scheda_tecnica: 'STEC',
+    file_tecnici: 'FTEC',
+    configurazioni: 'CONF',
+    altra_documentazione: 'DGEN',
+  };
+
+  const getPrefixedFileName = (fileName: string, tipo: Documento['tipo']): string => {
+    const prefix = PREFIX_MAP[tipo];
+    if (!prefix) return fileName;
+    if (fileName.startsWith(prefix)) {
+      return fileName;
+    }
+    return `${prefix}_${fileName}`;
+  };
 
   const [prevCodice, setPrevCodice] = useState(codice);
   if (codice !== prevCodice) {
@@ -92,20 +127,33 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
     setPreviewLoading(true);
     setPreviewContent(null);
     try {
-      const result = await getDocumentContent(codice, doc.nome);
-      setPreviewContent(result.content);
-    } catch {
+      const result = await getDocumentContent(codice, doc.nome, doc.id);
+      if (typeof result === "string") {
+        setPreviewContent(result);
+      } else if (result instanceof Blob) {
+        const text = await result.text();
+        setPreviewContent(text);
+      } else {
+        setPreviewContent(JSON.stringify(result, null, 2));
+      }
+    } catch (error) {
+      console.error("Errore nel recupero del documento:", error);
       message.error("Errore nel recupero del documento.");
     } finally {
       setPreviewLoading(false);
     }
   };
 
-  const handleUploadDocument = async (file: File, tipo: 'manuale' | 'scheda_tecnica' | 'altra_documentazione') => {
+  const handleUploadDocument = async (file: File, tipo: Documento['tipo']) => {
     if (!strumento) return;
     setUploadingDocType(tipo);
     try {
-      const fileName = await uploadDocument(codice, file);
+      const targetName = getPrefixedFileName(file.name, tipo);
+      const fileToUpload = targetName !== file.name
+        ? new File([file], targetName, { type: file.type })
+        : file;
+
+      const fileName = await uploadDocument(codice, fileToUpload);
       const newDoc: Documento = {
         id: generateUploadedDocId(fileName),
         nome: fileName,
@@ -129,7 +177,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       setDocumentiList(updatedDocs);
 
       message.success(`File ${fileName} caricato e salvato con successo.`);
-    } catch {
+    } catch (error) {
+      console.error("Errore durante il caricamento o salvataggio del file:", error);
       message.error("Errore durante il caricamento o salvataggio del file.");
     } finally {
       setUploadingDocType(null);
@@ -153,7 +202,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       setDocumentiList(updatedDocs);
 
       message.success("Documento rimosso e salvato con successo.");
-    } catch {
+    } catch (error) {
+      console.error("Errore durante l'eliminazione del documento:", error);
       message.error("Errore durante l'eliminazione del documento.");
     }
   };
@@ -215,11 +265,11 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         }
       }
 
-      // Aggiungiamo i file correnti come documenti del tipo "altra_documentazione"
+      // Aggiungiamo i file correnti come documenti del tipo "configurazioni"
       const newDocs: Documento[] = configFiles.map(file => ({
         id: file,
         nome: file,
-        tipo: 'altra_documentazione'
+        tipo: 'configurazioni'
       }));
 
       setDocumentiList(prev => {
@@ -245,14 +295,18 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
   const handleUploadFile = async (file: File) => {
     setUploadingFile(true);
     try {
-      const fileName = await uploadDocument(codice, file);
+      const targetName = getPrefixedFileName(file.name, 'configurazioni');
+      const fileToUpload = targetName !== file.name
+        ? new File([file], targetName, { type: file.type })
+        : file;
+      const fileName = await uploadDocument(codice, fileToUpload);
       setConfigFiles(prev => [...prev, fileName]);
 
-      // Aggiungiamo immediatamente il documento alla lista generale del tipo "altra_documentazione"
+      // Aggiungiamo immediatamente il documento alla lista generale del tipo "configurazioni"
       const newDoc: Documento = {
         id: fileName,
         nome: fileName,
-        tipo: 'altra_documentazione'
+        tipo: 'configurazioni'
       };
       setDocumentiList(prev => {
         if (prev.some(d => d.id === fileName)) return prev;
@@ -260,7 +314,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       });
 
       message.success(`File ${fileName} caricato con successo.`);
-    } catch {
+    } catch (error) {
+      console.error("Errore durante il caricamento del file:", error);
       message.error("Errore durante il caricamento del file.");
     } finally {
       setUploadingFile(false);
@@ -276,7 +331,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       setDocumentiList(prev => prev.filter(d => d.id !== fileName));
 
       message.success(`File ${fileName} eliminato con successo.`);
-    } catch {
+    } catch (error) {
+      console.error("Errore durante l'eliminazione del file:", error);
       message.error("Errore durante l'eliminazione del file.");
     }
   };
@@ -413,7 +469,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
   useEffect(() => {
     if (strumento) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSoftwareList(strumento.softwareFirmware || []);
+      setSoftwareList(strumento.softwareFirmwareStrum || []);
       setConfigurazioniList(strumento.configurazioni || []);
 
       // Carica sia i documenti generali che i file delle configurazioni nel documentiList
@@ -426,7 +482,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                 initialDocs.push({
                   id: file,
                   nome: file,
-                  tipo: 'altra_documentazione'
+                  tipo: 'configurazioni'
                 });
               }
             });
@@ -446,6 +502,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         // Parse dates for Form
         const formValues = {
           ...strumento,
+          codArticolo: strumento.codArticolo || '',
           dataCertificazione: strumento.dataCertificazione ? dayjs(strumento.dataCertificazione) : null,
           dataScadenzaCertificazione: strumento.dataScadenzaCertificazione ? dayjs(strumento.dataScadenzaCertificazione) : null,
           installazione: {
@@ -460,6 +517,11 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         };
         // @ts-expect-error - I campi data nel form sono gestiti come oggetti Dayjs e non come stringhe
         form.setFieldsValue(formValues);
+      }
+
+      // Sincronizza sempre codArticolo se presente nello strumento
+      if (strumento.codArticolo && form.getFieldValue('codArticolo') !== strumento.codArticolo) {
+        form.setFieldValue('codArticolo', strumento.codArticolo);
       }
     }
   }, [strumento, form, hasInitializedForm]);
@@ -517,7 +579,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       const payload: StrumentoAccessorio = {
         ...strumento,
         ...otherValues,
-        softwareFirmware: softwareList,
+        codice: strumento.codice,
+        softwareFirmwareStrum: softwareList,
         configurazioni: configurazioniList,
         documenti: documentiList,
         dataCertificazione: otherValues.dataCertificazione ? otherValues.dataCertificazione.format('YYYY-MM-DD') : null,
@@ -668,11 +731,15 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
     const docs = documentiList || [];
     const manuali = docs.filter(d => d.tipo === 'manuale');
     const schedeTecniche = docs.filter(d => d.tipo === 'scheda_tecnica');
+    const fileTecnici = docs.filter(d => d.tipo === 'file_tecnici');
+    const configurazioni = docs.filter(d => d.tipo === 'configurazioni');
     const altre = docs.filter(d => d.tipo === 'altra_documentazione');
 
-    const categorie = [
+    const categorie: { titolo: string; tipo: Documento['tipo']; docs: Documento[]; count: number }[] = [
       { titolo: 'Manuale', tipo: 'manuale', docs: manuali, count: manuali.length },
       { titolo: 'Scheda Tecnica', tipo: 'scheda_tecnica', docs: schedeTecniche, count: schedeTecniche.length },
+      { titolo: 'File Tecnici', tipo: 'file_tecnici', docs: fileTecnici, count: fileTecnici.length },
+      { titolo: 'Configurazioni', tipo: 'configurazioni', docs: configurazioni, count: configurazioni.length },
       { titolo: 'Altra Documentazione', tipo: 'altra_documentazione', docs: altre, count: altre.length },
     ];
 
@@ -684,7 +751,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         <div className="detail-section-title">{title}</div>
         <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
           {categorie.map(cat => (
-            <Col xs={24} md={8} key={cat.tipo}>
+            <Col xs={24} sm={12} md={8} key={cat.tipo}>
               <Card
                 title={
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -706,7 +773,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                 extra={
                   <Upload
                     beforeUpload={(file) => {
-                      handleUploadDocument(file, cat.tipo as 'manuale' | 'scheda_tecnica' | 'altra_documentazione');
+                      handleUploadDocument(file, cat.tipo);
                       return false;
                     }}
                     showUploadList={false}
@@ -810,13 +877,14 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       align: 'center' as const,
       render: (_: unknown, record: Interventi) => (
         <Space size="small">
-          <Button
-            className="btn-action-view"
-            icon={<FilePdfOutlined />}
-            onClick={() => {
-              // Predisposto per aprire PDF
-            }}
-          />
+          {record.codRapportino ? (
+            <Button
+              className="btn-action-view"
+              icon={<FilePdfOutlined />}
+              loading={loadingPdfId === record.codRapportino}
+              onClick={() => handlePrintRapportino(record.codRapportino!)}
+            />
+          ) : null}
           {(record.tipologia === 'assistenza' || record.tipologia === 'manutenzione') && (
             <Button
               className="btn-action-view"
@@ -1011,7 +1079,25 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         <Col span={6}><Form.Item name="descrizione" label="Descrizione"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="modello" label="Modello Strumento"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="famiglia" label="Famiglia"><Input /></Form.Item></Col>
-                        <Col span={6}><Form.Item name="codice" label="Codice Strumento"><Input readOnly /></Form.Item></Col>
+                        <Col span={6}>
+                          <Form.Item 
+                            name="codArticolo" 
+                            label="Codice Articolo"
+                            tooltip={strumento?.codice ? `Codice Strumento: ${strumento.codice}` : undefined}
+                          >
+                            <Input 
+                              readOnly 
+                              title={strumento?.codice ? `Codice Strumento: ${strumento.codice}` : undefined}
+                              suffix={
+                                strumento?.codice ? (
+                                  <Tooltip title={`Codice Strumento: ${strumento.codice}`}>
+                                    <InfoCircleOutlined style={{ color: '#1677ff', cursor: 'pointer' }} />
+                                  </Tooltip>
+                                ) : null
+                              } 
+                            />
+                          </Form.Item>
+                        </Col>
 
                         <Col span={6}><Form.Item name="codiceProgetto" label="Codice Progetto"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="matricolaInterna" label="Matricola Interna"><Input /></Form.Item></Col>

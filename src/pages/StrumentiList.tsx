@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Form, Input, Select, Button, Table, DatePicker } from 'antd';
-import { SearchOutlined, EyeOutlined } from '@ant-design/icons';
+import { Form, Input, Select, Button, Table, DatePicker, Tooltip } from 'antd';
+import { SearchOutlined, EyeOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { getStrumenti } from '../api/strumenti';
@@ -113,10 +113,19 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
       ),
     },
     {
-      title: 'Codice',
-      dataIndex: 'codice',
-      key: 'codice',
-      render: (text: string) => <strong>{text}</strong>
+      title: 'Codice Articolo',
+      dataIndex: 'codArticolo',
+      key: 'codArticolo',
+      render: (text: string, record: ElencoStrumenti) => (
+        <Tooltip title={record.codice ? `Codice Strumento: ${record.codice}` : undefined}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+            <strong>{text || '-'}</strong>
+            {record.codice && (
+              <InfoCircleOutlined style={{ color: '#1677ff', fontSize: '13px' }} />
+            )}
+          </span>
+        </Tooltip>
+      )
     },
     {
       title: 'Modello',

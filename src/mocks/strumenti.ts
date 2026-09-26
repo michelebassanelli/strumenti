@@ -37,26 +37,42 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
     const documenti = [];
     const numManuali = i % 3; // 0, 1, or 2
     const numSchede = (i + 1) % 4; // 0, 1, 2, or 3
+    const numFileTecnici = (i + 2) % 3; // 0, 1, or 2
+    const numConfigurazioni = (i + 1) % 3; // 0, 1, or 2
     const numAltre = (i + 2) % 3; // 0, 1, or 2
 
     for (let d = 1; d <= numManuali; d++) {
       documenti.push({
         id: `doc-${i}-man-${d}`,
-        nome: `Manuale Utente Part ${d}`,
+        nome: `MANU_Manuale_Utente_Part_${d}.pdf`,
         tipo: 'manuale' as const,
       });
     }
     for (let d = 1; d <= numSchede; d++) {
       documenti.push({
         id: `doc-${i}-scheda-${d}`,
-        nome: `Scheda Tecnica Rev ${d}`,
+        nome: `STEC_Scheda_Tecnica_Rev_${d}.pdf`,
         tipo: 'scheda_tecnica' as const,
+      });
+    }
+    for (let d = 1; d <= numFileTecnici; d++) {
+      documenti.push({
+        id: `doc-${i}-ftec-${d}`,
+        nome: `FTEC_Disegno_Tecnico_${d}.pdf`,
+        tipo: 'file_tecnici' as const,
+      });
+    }
+    for (let d = 1; d <= numConfigurazioni; d++) {
+      documenti.push({
+        id: `doc-${i}-conf-${d}`,
+        nome: `CONF_Parametri_Config_${d}.json`,
+        tipo: 'configurazioni' as const,
       });
     }
     for (let d = 1; d <= numAltre; d++) {
       documenti.push({
         id: `doc-${i}-altra-${d}`,
-        nome: `Certificazione Extra ${d}`,
+        nome: `DGEN_Certificazione_Extra_${d}.pdf`,
         tipo: 'altra_documentazione' as const,
       });
     }
@@ -75,6 +91,7 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
     strumenti.push({
       id: `id-${i}`,
       codice: isAccessorio ? `ACC-${String(i).padStart(4, "0")}` : `STR-${String(i).padStart(4, "0")}`,
+      codArticolo: isAccessorio ? `ART-ACC-${String(i).padStart(4, "0")}` : `ART-STR-${String(i).padStart(4, "0")}`,
       modello: `Modello-X${i % 10}`,
       descrizione: `${isAccessorio ? "Accessorio" : "Strumento"} di precisione ${i}`,
       destinazione: destinazioni[i % destinazioni.length],
@@ -96,7 +113,7 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
       dataScadenzaCertificazione: "2028-01-15",
       note: `Nota di test per l'elemento ${i}`,
       configurazione: `Configurazione base ${i}`,
-      softwareFirmware: [
+      softwareFirmwareStrum: [
         {
           nome: "Firmware Base",
           installato: "1.0.0",
@@ -118,38 +135,38 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
           problematica: "Installazione iniziale",
           oreTotali: 4,
           ricambi: [],
-          codRapportino: `RAPP-INST-${i}`,
+          codRapportino: `100687`,
           codProgetto: progetti[i % progetti.length],
           codProgettoInstallazione: `PRJ-INST-${String(i).padStart(4, "0")}`,
         },
         ...(i % 3 === 0
           ? [
-              {
-                tipologia: "assistenza" as const,
-                dataIntervento: "2024-02-20",
-                nomeTecnico: "Luigi Verdi",
-                problematica: "Malfunzionamento sensore",
-                oreTotali: 2,
-                ricambi: ["Sensore X"],
-                codRapportino: `RAPP-ASS-${i}`,
-                codProgetto: progetti[(i + 1) % progetti.length],
-                nrTicket: `TCK-2024-${1000 + i}`,
-              },
-            ]
+            {
+              tipologia: "assistenza" as const,
+              dataIntervento: "2024-02-20",
+              nomeTecnico: "Luigi Verdi",
+              problematica: "Malfunzionamento sensore",
+              oreTotali: 2,
+              ricambi: ["Sensore X"],
+              codRapportino: `RAPP-ASS-${i}`,
+              codProgetto: progetti[(i + 1) % progetti.length],
+              nrTicket: `TCK-2024-${1000 + i}`,
+            },
+          ]
           : []),
         ...(i % 4 === 0
           ? [
-              {
-                tipologia: "manutenzione" as const,
-                dataIntervento: "2024-05-15",
-                nomeTecnico: "Marco Bianchi",
-                problematica: "Calibrazione periodica",
-                oreTotali: 3,
-                ricambi: [],
-                codRapportino: `RAPP-MANUT-${i}`,
-                codProgetto: progetti[(i + 2) % progetti.length],
-              },
-            ]
+            {
+              tipologia: "manutenzione" as const,
+              dataIntervento: "2024-05-15",
+              nomeTecnico: "Marco Bianchi",
+              problematica: "Calibrazione periodica",
+              oreTotali: 3,
+              ricambi: [],
+              codRapportino: `RAPP-MANUT-${i}`,
+              codProgetto: progetti[(i + 2) % progetti.length],
+            },
+          ]
           : []),
       ],
       installazione: {
