@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Form, Input, Select, Button, Tabs, message, Table, DatePicker, Row, Col, Space, Card, InputNumber, ConfigProvider, Drawer, Popconfirm, Spin, Upload, Tag, Tooltip } from 'antd';
+import { useEffect, useState, useMemo } from 'react';
+import { Form, Input, Select, Button, Tabs, message, Table, DatePicker, Row, Col, Space, Card, InputNumber, ConfigProvider, Drawer, Popconfirm, Spin, Upload, Tag, Tooltip, Switch } from 'antd';
 import { SaveOutlined, EyeOutlined, PlusOutlined, MinusOutlined, EditOutlined, DeleteOutlined, ArrowLeftOutlined, FilePdfOutlined, ToolOutlined, FileTextOutlined, UploadOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import dayjs from 'dayjs';
@@ -35,6 +35,9 @@ interface FormValues {
   dataScadenzaCertificazione: dayjs.Dayjs | null;
   note?: string | null;
   configurazione?: string | null;
+  venditaTerzi?: boolean | null;
+  fornitoreOriginario?: string | null;
+  dismesso?: boolean | null;
   installazione: {
     nomeTecnico: string;
     data: dayjs.Dayjs | null;
@@ -57,7 +60,10 @@ const generateUploadedDocId = (fileName: string) => {
 const StrumentoDetail = ({ codice, onNavigate }: Props) => {
   const queryClient = useQueryClient();
   const [form] = Form.useForm<StrumentoAccessorio>();
-  const tipologia = Form.useWatch('tipologia', form);
+  const tipologiaWatch = Form.useWatch('tipologia', form);
+  const installatoSuWatch = Form.useWatch('installatoSuStrumento', form);
+  const venditaTerziWatch = Form.useWatch('venditaTerzi', form);
+  const dismessoWatch = Form.useWatch('dismesso', form);
 
   // States for Software & Firmware table and drawer
   const [softwareList, setSoftwareList] = useState<SoftwareFirmware[]>([]);
@@ -433,34 +439,87 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
     enabled: !!codice,
   });
 
+  // NOTA / WORKAROUND ANOMALIA BACKEND:
+  // Nel caso in cui l'API del dettaglio `/api/StrumentiM3/strumento/{codice}` restituisca
+  // `installatoSuStrumento: null` (anomalia presente su alcuni accessori come il 2098),
+  // verifichiamo se il valore corretto è presente nella cache dell'elenco strumenti.
+  const cachedElencoItem = useMemo(() => {
+    const queries = queryClient.getQueriesData<ElencoStrumenti[]>({ queryKey: ['strumenti'] });
+    for (const [, list] of queries) {
+      if (Array.isArray(list)) {
+        const found = list.find((item) => String(item.codice).trim() === String(codice).trim());
+        if (found) return found;
+      }
+    }
+    return null;
+  }, [queryClient, codice]);
+
+  // Determina se l'elemento è un Accessorio o uno Strumento:
+  // - se selezionato nel form 'Accessorio' o 'Strumento'
+  // - oppure Boolean(installatoSuStrumento) (ha un codice genitore valido, es. "2093")
+  // - oppure isAccessorio === true
+  // - altrimenti è uno Strumento
+  const effectiveInstallatoSu =
+    strumento?.installatoSuStrumento ||
+    cachedElencoItem?.installatoSuStrumento ||
+    null;
+
+  const installatoSu = installatoSuWatch !== undefined ? installatoSuWatch : effectiveInstallatoSu;
+  const hasParent = Boolean(installatoSu && String(installatoSu).trim() !== '' && String(installatoSu).trim() !== '0');
+
+  const isAccessorio = Boolean(
+    tipologiaWatch === 'Accessorio' ||
+    (tipologiaWatch !== 'Strumento' && (
+      hasParent ||
+      strumento?.isAccessorio === true ||
+      cachedElencoItem?.isAccessorio === true ||
+      (strumento?.tipologia && String(strumento.tipologia).toLowerCase() === 'accessorio')
+    ))
+  );
+
+  const isVenditaTerzi = Boolean(
+    venditaTerziWatch !== undefined ? venditaTerziWatch : strumento?.venditaTerzi
+  );
+
+  const isDismesso = Boolean(
+    dismessoWatch !== undefined ? dismessoWatch : strumento?.dismesso
+  );
+
   // Fetch accessori associated with this strumento
   const { data: accessori, isLoading: isLoadingAccessori } = useQuery({
     queryKey: ['strumenti', 'accessori', codice],
-    queryFn: () => getStrumenti({
-      cliente: '',
-      destinazione: '',
-      dataInstallazioneDa: null,
-      dataInstallazioneA: null,
-      dataAssistenzaDa: null,
-      dataAssistenzaA: null,
-      dataManutenzioneDa: null,
-      dataManutenzioneA: null,
-      codiceStrumento: '',
-      descrizione: '',
-      famiglia: '',
-      codiceProgetto: '',
-      isAccessorio: true,
-      installatoSuStrumento: codice
-    }),
-    enabled: !!codice && tipologia === 'Strumento',
+    queryFn: async () => {
+      const data = await getStrumenti({
+        cliente: '',
+        destinazione: '',
+        dataInstallazioneDa: null,
+        dataInstallazioneA: null,
+        dataAssistenzaDa: null,
+        dataAssistenzaA: null,
+        dataManutenzioneDa: null,
+        dataManutenzioneA: null,
+        codiceStrumento: '',
+        descrizione: '',
+        famiglia: '',
+        codiceProgetto: '',
+        isAccessorio: true,
+        installatoSuStrumento: String(codice),
+      });
+      return (data || []).filter(
+        (acc) =>
+          acc.installatoSuStrumento &&
+          String(acc.installatoSuStrumento).trim() === String(codice).trim()
+      );
+    },
+    enabled: !!codice && !isAccessorio && !!strumento,
   });
 
   // Fetch parent instrument details if it is an accessory and is installed on an instrument
-  const parentCodice = strumento?.installatoSuStrumento;
+  const parentCodice = hasParent ? String(installatoSu).trim() : '';
   const { data: parentStrumento, isLoading: isLoadingParent } = useQuery({
     queryKey: ['strumento', parentCodice],
-    queryFn: () => getStrumento(parentCodice!),
-    enabled: !!parentCodice && strumento?.tipologia === 'Accessorio',
+    queryFn: () => getStrumento(parentCodice),
+    enabled: isAccessorio && !!parentCodice,
   });
 
 
@@ -494,6 +553,18 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       if (!hasInitializedForm) {
         setHasInitializedForm(true);
 
+        // NOTA: Se l'API di dettaglio ha installatoSuStrumento nullo ma l'elenco ha il valore (es. "2093"),
+        // popoliamo il form con il valore dell'elenco per visualizzare e consentire il salvataggio corretto.
+        const parentFromList = cachedElencoItem?.installatoSuStrumento || null;
+        const finalInstallatoSu = strumento.installatoSuStrumento || parentFromList;
+
+        const calculatedTipologia: 'Strumento' | 'Accessorio' = (
+          (finalInstallatoSu && String(finalInstallatoSu).trim() !== '' && String(finalInstallatoSu).trim() !== '0') ||
+          strumento.isAccessorio === true ||
+          (cachedElencoItem?.isAccessorio === true) ||
+          (strumento.tipologia && String(strumento.tipologia).toLowerCase() === 'accessorio')
+        ) ? 'Accessorio' : 'Strumento';
+
         // Find the contract with the highest dataStipula (the last one)
         const ultimoContratto = strumento.contratti && strumento.contratti.length > 0
           ? [...strumento.contratti].sort((a, b) => b.dataStipula.localeCompare(a.dataStipula))[0]
@@ -502,7 +573,12 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         // Parse dates for Form
         const formValues = {
           ...strumento,
+          installatoSuStrumento: finalInstallatoSu,
+          tipologia: calculatedTipologia,
           codArticolo: strumento.codArticolo || '',
+          venditaTerzi: Boolean(strumento.venditaTerzi),
+          fornitoreOriginario: strumento.fornitoreOriginario || '',
+          dismesso: Boolean(strumento.dismesso),
           dataCertificazione: strumento.dataCertificazione ? dayjs(strumento.dataCertificazione) : null,
           dataScadenzaCertificazione: strumento.dataScadenzaCertificazione ? dayjs(strumento.dataScadenzaCertificazione) : null,
           installazione: {
@@ -524,7 +600,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         form.setFieldValue('codArticolo', strumento.codArticolo);
       }
     }
-  }, [strumento, form, hasInitializedForm]);
+  }, [strumento, form, hasInitializedForm, cachedElencoItem]);
 
   const mutation = useMutation({
     mutationFn: saveStrumento,
@@ -590,6 +666,9 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
           data: otherValues.installazione?.data ? otherValues.installazione.data.format('YYYY-MM-DD') : '',
         },
         contratti: updatedContratti,
+        venditaTerzi: Boolean(otherValues.venditaTerzi),
+        fornitoreOriginario: otherValues.venditaTerzi ? (otherValues.fornitoreOriginario ? String(otherValues.fornitoreOriginario).trim() : null) : null,
+        dismesso: Boolean(otherValues.dismesso),
       };
 
       mutation.mutate(payload);
@@ -978,6 +1057,12 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       )
     },
     { title: 'Accessorio', dataIndex: 'codice', key: 'codice' },
+    {
+      title: 'Codice Articolo',
+      dataIndex: 'codArticolo',
+      key: 'codArticolo',
+      render: (text: string) => text ? text.trim() : '-'
+    },
     { title: 'Modello', dataIndex: 'modello', key: 'modello' },
     { title: 'Descrizione', dataIndex: 'descrizione', key: 'descrizione' },
     {
@@ -1008,13 +1093,18 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       key: 'codice',
       render: (text: string) => text
     },
-
+    {
+      title: 'Codice Articolo',
+      dataIndex: 'codArticolo',
+      key: 'codArticolo',
+      render: (text: string) => text ? text.trim() : '-'
+    },
     { title: 'Modello', dataIndex: 'modello', key: 'modello' },
     { title: 'Descrizione', dataIndex: 'descrizione', key: 'descrizione' },
     {
       title: 'Data Collegamento',
       key: 'dataCollegamento',
-      render: () => strumento.dataCollegamento ? dayjs(strumento.dataCollegamento).format('DD/MM/YYYY') : '-'
+      render: () => strumento?.dataCollegamento ? dayjs(strumento.dataCollegamento).format('DD/MM/YYYY') : '-'
     },
   ];
 
@@ -1039,9 +1129,16 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
             Torna Indietro
           </Button>
         </Space>
-        <h2 className="page-title" style={{ margin: 0 }}>
-          Dettaglio {strumento.tipologia}: {strumento.matricolaFornitore} - {strumento.modello}
-        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <h2 className="page-title" style={{ margin: 0 }}>
+            Dettaglio {isAccessorio ? 'Accessorio' : 'Strumento'}: {strumento?.matricolaFornitore || ''} - {strumento?.modello || strumento?.descrizione || ''}
+          </h2>
+          {isDismesso && (
+            <Tag color="error" style={{ fontSize: '13px', padding: '2px 8px' }}>
+              DISMESSO
+            </Tag>
+          )}
+        </div>
       </div>
 
       <Form form={form} layout="vertical">
@@ -1102,13 +1199,45 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         <Col span={6}><Form.Item name="codiceProgetto" label="Codice Progetto"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="matricolaInterna" label="Matricola Interna"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="matricolaFornitore" label="Matricola Fornitore"><Input /></Form.Item></Col>
-                        {tipologia === 'Accessorio' && (
+                        {isAccessorio && (
                           <Col span={6}>
                             <Form.Item name="installatoSuStrumento" label="Installato Su Strumento (Codice)">
                               <Input placeholder="Es. STR-0001" />
                             </Form.Item>
                           </Col>
                         )}
+                        <Col span={6}>
+                          <Form.Item name="venditaTerzi" label="Vendita a Terzi" valuePropName="checked">
+                            <Switch 
+                              checkedChildren="Sì" 
+                              unCheckedChildren="No"
+                              onChange={(checked) => {
+                                if (!checked) {
+                                  form.setFieldValue('fornitoreOriginario', null);
+                                }
+                              }}
+                            />
+                          </Form.Item>
+                        </Col>
+                        {isVenditaTerzi && (
+                          <Col span={6}>
+                            <Form.Item 
+                              name="fornitoreOriginario" 
+                              label="Fornitore Originario"
+                              rules={[{ required: true, message: 'Il Fornitore Originario è obbligatorio se vendita a terzi è attivo', whitespace: true }]}
+                            >
+                              <Input placeholder="Es. Fornitore ABC" />
+                            </Form.Item>
+                          </Col>
+                        )}
+                        <Col span={6}>
+                          <Form.Item name="dismesso" label="Dismesso" valuePropName="checked">
+                            <Switch 
+                              checkedChildren="Sì" 
+                              unCheckedChildren="No"
+                            />
+                          </Form.Item>
+                        </Col>
                       </Row>
                     </Col>
 
@@ -1170,14 +1299,24 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                     </Col>
 
                     {/* Tabelle annidate (Accessori, SW) */}
-                    {strumento.tipologia === 'Strumento' && (
+                    {!isAccessorio && (
                       <Col xs={24} lg={24}>
                         <Card title="Accessori Installati" size="small">
-                          <Table dataSource={accessori} columns={accessoriColumns} rowKey="codice" pagination={false} loading={isLoadingAccessori} size="small" />
+                          <Table
+                            dataSource={accessori}
+                            columns={accessoriColumns}
+                            rowKey="codice"
+                            pagination={false}
+                            loading={isLoadingAccessori}
+                            size="small"
+                            locale={{
+                              emptyText: 'Nessun accessorio installato su questo strumento'
+                            }}
+                          />
                         </Card>
                       </Col>
                     )}
-                    {strumento.tipologia === 'Accessorio' && (
+                    {isAccessorio && (
                       <Col xs={24} lg={24}>
                         <Card title="Strumento Collegato" size="small">
                           <Table
@@ -1188,8 +1327,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                             loading={isLoadingParent}
                             size="small"
                             locale={{
-                              emptyText: strumento.installatoSuStrumento
-                                ? `Strumento con codice ${strumento.installatoSuStrumento} non trovato`
+                              emptyText: hasParent
+                                ? `Strumento genitore con codice ${parentCodice} non trovato`
                                 : 'Nessuno strumento collegato'
                             }}
                           />

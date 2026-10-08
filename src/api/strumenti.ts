@@ -272,6 +272,18 @@ export const getStrumenti = async (filtri: StrumentoFiltri): Promise<ElencoStrum
       });
     }
 
+    if (filtri.venditaTerzi !== null && filtri.venditaTerzi !== undefined) {
+      risultati = risultati.filter((s) => Boolean(s.venditaTerzi) === filtri.venditaTerzi);
+    }
+    if (filtri.fornitoreOriginario) {
+      risultati = risultati.filter((s) =>
+        s.fornitoreOriginario?.toLowerCase().includes(filtri.fornitoreOriginario!.toLowerCase())
+      );
+    }
+    if (filtri.dismesso !== null && filtri.dismesso !== undefined) {
+      risultati = risultati.filter((s) => Boolean(s.dismesso) === filtri.dismesso);
+    }
+
     // Mapping per la lista
     return risultati.map((s) => ({
       codice: s.codice,
@@ -288,10 +300,21 @@ export const getStrumenti = async (filtri: StrumentoFiltri): Promise<ElencoStrum
       dataManutenzione: getLatestInterventoDate(s.interventi, "manutenzione"),
       installatoSuStrumento: s.installatoSuStrumento,
       dataCollegamento: s.dataCollegamento,
+      venditaTerzi: s.venditaTerzi,
+      fornitoreOriginario: s.fornitoreOriginario,
+      dismesso: s.dismesso,
     }));
   } else {
     const res = await apiClient.post<ElencoStrumenti[]>("/api/StrumentiM3/elencoStrumenti", filtri);
-    return res.data;
+    let list = res.data || [];
+    if (filtri.installatoSuStrumento) {
+      list = list.filter(
+        (s) =>
+          s.installatoSuStrumento &&
+          String(s.installatoSuStrumento).trim() === String(filtri.installatoSuStrumento).trim()
+      );
+    }
+    return list;
   }
 };
 
@@ -364,10 +387,62 @@ export const getStrumento = async (codiceStrumento: string): Promise<StrumentoAc
     strumento = { ...found };
   } else {
     const res = await apiClient.get<StrumentoAccessorio>(`/api/StrumentiM3/strumento/${codiceStrumento}`);
-    const d = res.data as StrumentoAccessorio & { codiceArticolo?: string; articolo?: string; codArt?: string };
+    const d = res.data as StrumentoAccessorio & { codiceArticolo?: string; articolo?: string; codArt?: string; isAccessorio?: boolean | null };
+
+    let installatoSuStrumento = d.installatoSuStrumento;
+    let dataCollegamento = d.dataCollegamento;
+
+    // NOTA / WORKAROUND ANOMALIA BACKEND:
+    // Nell'endpoint di dettaglio `/api/StrumentiM3/strumento/{codice}`, per alcuni accessori
+    // (ad esempio codice 2098) il campo `installatoSuStrumento` viene restituito erroneamente a null,
+    // mentre l'endpoint dell'elenco `/api/StrumentiM3/elencoStrumenti` contiene il valore corretto (es. "2093").
+    // Se `installatoSuStrumento` risulta nullo o vuoto nel dettaglio, interroghiamo l'elenco
+    // per recuperare il valore corretto associato a questo codice.
+    if (!installatoSuStrumento || String(installatoSuStrumento).trim() === "" || String(installatoSuStrumento).trim() === "0") {
+      try {
+        const elencoRes = await apiClient.post<ElencoStrumenti[]>("/api/StrumentiM3/elencoStrumenti", {
+          cliente: "",
+          destinazione: "",
+          dataInstallazioneDa: null,
+          dataInstallazioneA: null,
+          dataAssistenzaDa: null,
+          dataAssistenzaA: null,
+          dataManutenzioneDa: null,
+          dataManutenzioneA: null,
+          codiceStrumento: String(codiceStrumento),
+          descrizione: "",
+          famiglia: "",
+          codiceProgetto: "",
+          isAccessorio: null,
+        });
+        const match = (elencoRes.data || []).find(
+          (item) => String(item.codice).trim() === String(codiceStrumento).trim()
+        );
+        if (match?.installatoSuStrumento) {
+          installatoSuStrumento = match.installatoSuStrumento;
+          if (match.dataCollegamento && !dataCollegamento) {
+            dataCollegamento = match.dataCollegamento;
+          }
+        }
+      } catch (err) {
+        console.warn("Fallback su elencoStrumenti per recupero installatoSuStrumento non riuscito:", err);
+      }
+    }
+
+    const isAcc =
+      d.isAccessorio === true ||
+      Boolean(installatoSuStrumento && String(installatoSuStrumento).trim() !== "" && String(installatoSuStrumento).trim() !== "0") ||
+      (typeof d.tipologia === "string" && d.tipologia.toLowerCase() === "accessorio");
+
     strumento = {
       ...d,
+      codice: String(d.codice),
+      installatoSuStrumento: installatoSuStrumento,
+      dataCollegamento: dataCollegamento,
+      tipologia: isAcc ? "Accessorio" : "Strumento",
+      isAccessorio: isAcc,
       codArticolo: d.codArticolo || d.codiceArticolo || d.articolo || d.codArt || "",
+      dismesso: d.dismesso !== undefined && d.dismesso !== null ? Boolean(d.dismesso) : false,
     };
   }
 

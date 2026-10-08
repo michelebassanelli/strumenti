@@ -68,6 +68,7 @@ export interface StrumentoAccessorio {
   codiceProgetto: string;
   parentCodice?: string | null;
   tipologia: "Strumento" | "Accessorio";
+  isAccessorio?: boolean | null;
   codiceFornitore: string;
   ragioneSocialeFornitore: string;
   matricolaFornitore: string | null;
@@ -89,6 +90,9 @@ export interface StrumentoAccessorio {
   interventi: Interventi[];
   installazione: { nomeTecnico: string; data: string; codRapportino: string };
   contratti: Contratto[];
+  venditaTerzi: boolean | null;
+  fornitoreOriginario: string | null;
+  dismesso?: boolean | null;
 }
 
 export interface ElencoStrumenti {
@@ -106,12 +110,20 @@ export interface ElencoStrumenti {
   dataManutenzione: string;
   installatoSuStrumento?: string | null;
   dataCollegamento?: string | null;
+  isAccessorio?: boolean | null;
+  tipologia?: "Strumento" | "Accessorio" | string;
+  venditaTerzi?: boolean | null;
+  fornitoreOriginario?: string | null;
+  dismesso?: boolean | null;
 }
 
 export interface StrumentoFiltri {
   cliente: string; // codicecliente/ragioneSocialeCliente (ricerca LIKE/OR)
   destinazione: string;
   regione?: string;
+  venditaTerzi?: boolean | null;
+  fornitoreOriginario?: string;
+  dismesso?: boolean | null;
   dataInstallazioneDa: string | null;
   dataInstallazioneA: string | null;
   dataAssistenzaDa: string | null;
