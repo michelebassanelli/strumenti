@@ -97,6 +97,10 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
           ? 'false'
           : undefined,
       });
+    } else {
+      form.setFieldsValue({
+        dismesso: 'false',
+      });
     }
   }, [activeFilters, form]);
 
@@ -375,7 +379,7 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
         <h2 className="page-title">Ricerca Strumenti</h2>
       </div>
 
-      <Form form={form} layout="vertical" onFinish={onFinish}>
+      <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ dismesso: 'false' }}>
         <div className="filters-container">
           
           {/* Cliente Group */}
