@@ -1,5 +1,5 @@
 export type StatoRapportino = "Aperto" | "Chiuso Positivamente" | "Chiuso Negativamente" | "Sospeso";
-export type TipologiaRapportino = "Installazione" | "Manutenzione" | "Assistenza";
+export type TipologiaRapportino = "Installazione" | "Manutenzione" | "Assistenza" | "Sopralluogo";
 export type TipologiaRapportinoTecnico =
   | TipologiaRapportino
   | "Training"

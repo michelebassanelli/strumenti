@@ -96,6 +96,8 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
       descrizione: `${isAccessorio ? "Accessorio" : "Strumento"} di precisione ${i}`,
       destinazione: destinazioni[i % destinazioni.length],
       famiglia: famiglie[i % famiglie.length],
+      garanziaFornitore: i % 5 === 0 ? null : `${((i % 3) + 1) * 12} Mesi`,
+      garanziaEmme3: i % 4 === 0 ? null : `${((i % 2) + 1) * 12} Mesi`,
       codiceProgetto: progetti[i % progetti.length],
       tipologia: isAccessorio ? "Accessorio" : "Strumento",
       codiceFornitore: fornitore.cod,

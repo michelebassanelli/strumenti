@@ -442,6 +442,8 @@ export const getStrumento = async (codiceStrumento: string): Promise<StrumentoAc
       tipologia: isAcc ? "Accessorio" : "Strumento",
       isAccessorio: isAcc,
       codArticolo: d.codArticolo || d.codiceArticolo || d.articolo || d.codArt || "",
+      garanziaFornitore: d.garanziaFornitore ?? null,
+      garanziaEmme3: d.garanziaEmme3 ?? null,
       dismesso: d.dismesso !== undefined && d.dismesso !== null ? Boolean(d.dismesso) : false,
     };
   }

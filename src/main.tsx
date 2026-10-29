@@ -1,4 +1,4 @@
-import React from 'react'
+﻿import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ConfigProvider } from 'antd'
@@ -73,6 +73,7 @@ function mountReactApp() {
               fontFamily: "'Inter', sans-serif",
               colorPrimary: '#1677ff',
               borderRadius: 6,
+              zIndexPopupBase: 2500,
             }
           }}
         >
@@ -92,14 +93,14 @@ function observeArxivarLifecycle() {
   const observer = new MutationObserver(() => {
     const host = document.getElementById('cx_strumenti');
 
-    // tab ARXivar CHIUSO → reset stato React
+    // tab ARXivar CHIUSO â†’ reset stato React
     if (!host && reactRootInstance) {
       console.log("[DEBUG-CLEANUP] Host cx_strumenti rimosso, reset React root");
       reactRootInstance = null;
       return;
     }
 
-    // tab ARXivar APERTO → mount
+    // tab ARXivar APERTO â†’ mount
     if (host && !reactRootInstance) {
       mountReactApp();
     }

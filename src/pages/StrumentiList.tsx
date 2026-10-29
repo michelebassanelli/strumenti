@@ -1,8 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Form, Input, Select, Button, Table, DatePicker, Tooltip, Flex, Typography, Tag } from 'antd';
-import { 
-  SearchOutlined, 
-  EyeOutlined, 
+import {
+  SearchOutlined,
+  EyeOutlined,
   InfoCircleOutlined,
   DeploymentUnitOutlined,
   NodeIndexOutlined,
@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { getStrumenti } from '../api/strumenti';
 import type { StrumentoFiltri, ElencoStrumenti } from '../types';
+import { loadRuntimeConfig, DEFAULT_TRASFERISCI_URL } from '../config';
 
 const { RangePicker } = DatePicker;
 
@@ -57,6 +58,22 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
     enabled: !!activeFilters, // Fetch only when filters are applied (after clicking Cerca)
   });
 
+  const [trasferisciUrl, setTrasferisciUrl] = useState<string>(DEFAULT_TRASFERISCI_URL);
+
+  useEffect(() => {
+    loadRuntimeConfig().then((cfg) => {
+      const url = cfg.trasferisciUrl || cfg.urlTrasferisci;
+      if (url && typeof url === 'string') {
+        setTrasferisciUrl(url);
+      }
+    });
+  }, []);
+
+  const handleTrasferisci = () => {
+    const url = trasferisciUrl || DEFAULT_TRASFERISCI_URL;
+    window.open(url, '_blank');
+  };
+
   // Re-popola il form all'avvio se ci sono già filtri attivi
   useEffect(() => {
     if (activeFilters) {
@@ -81,21 +98,21 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
         isAccessorio: activeFilters.isAccessorio === true
           ? 'true'
           : activeFilters.isAccessorio === false
-          ? 'false'
-          : undefined,
+            ? 'false'
+            : undefined,
         matricolaInterna: activeFilters.matricolaInterna,
         matricolaFornitore: activeFilters.matricolaFornitore,
         venditaTerzi: activeFilters.venditaTerzi === true
           ? 'true'
           : activeFilters.venditaTerzi === false
-          ? 'false'
-          : undefined,
+            ? 'false'
+            : undefined,
         fornitoreOriginario: activeFilters.fornitoreOriginario,
         dismesso: activeFilters.dismesso === true
           ? 'true'
           : activeFilters.dismesso === false
-          ? 'false'
-          : undefined,
+            ? 'false'
+            : undefined,
       });
     } else {
       form.setFieldsValue({
@@ -201,9 +218,9 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
       fixed: 'left',
       align: 'center' as const,
       render: (_: unknown, record: TreeRowRecord) => (
-        <Button 
-          className="btn-action-view" 
-          icon={<EyeOutlined />} 
+        <Button
+          className="btn-action-view"
+          icon={<EyeOutlined />}
           onClick={(e) => {
             e.stopPropagation();
             onNavigate('detail', record.codice);
@@ -381,7 +398,7 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
 
       <Form form={form} layout="vertical" onFinish={onFinish} initialValues={{ dismesso: 'false' }}>
         <div className="filters-container">
-          
+
           {/* Cliente Group */}
           <div className="filter-group">
             <div className="filter-group-title">Cliente</div>
@@ -394,7 +411,7 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
             <Form.Item name="regione" label="Regione">
               <Input placeholder="Es. Lombardia" allowClear />
             </Form.Item>
-            <Form.Item name="venditaTerzi" label="Vendita a Terzi">
+            <Form.Item name="venditaTerzi" label="Vendita di Terzi">
               <Select allowClear placeholder="Tutti">
                 <Select.Option value="true">Sì</Select.Option>
                 <Select.Option value="false">No</Select.Option>
@@ -413,13 +430,13 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
                 <Select.Option value="false">Strumento</Select.Option>
                 <Select.Option value="true">Accessorio</Select.Option>
               </Select>
-            </Form.Item>            
+            </Form.Item>
             <Form.Item name="dismesso" label="Dismesso">
               <Select allowClear placeholder="Tutti">
                 <Select.Option value="true">Sì</Select.Option>
                 <Select.Option value="false">No</Select.Option>
               </Select>
-            </Form.Item>            
+            </Form.Item>
             <Form.Item name="codiceStrumento" label="Codice Strumento">
               <Input placeholder="Es. STR-0001" allowClear />
             </Form.Item>
@@ -460,6 +477,9 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
         </div>
 
         <div className="action-buttons">
+          <Button onClick={handleTrasferisci}>
+            Trasferisci
+          </Button>
           <Button onClick={() => {
             form.resetFields();
             setActiveFilters(null);
@@ -474,13 +494,13 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
 
       {activeFilters && (
         <div style={{ marginTop: 32 }}>
-          <Table<TreeRowRecord> 
-            columns={columns} 
-            dataSource={treeData} 
-            rowKey="codice" 
+          <Table<TreeRowRecord>
+            columns={columns}
+            dataSource={treeData}
+            rowKey="codice"
             loading={isFetching}
             scroll={{ x: 2050 }}
-            pagination={{ 
+            pagination={{
               pageSize: 10,
               showSizeChanger: true,
               pageSizeOptions: ['10', '20', '50'],
@@ -492,20 +512,20 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
               expandIcon: ({ expanded, onExpand, record }) => {
                 if (!record.children || record.children.length === 0) return null;
                 return expanded ? (
-                  <DownOutlined 
-                    style={{ marginRight: 8, fontSize: '12px', cursor: 'pointer' }} 
+                  <DownOutlined
+                    style={{ marginRight: 8, fontSize: '12px', cursor: 'pointer' }}
                     onClick={(e) => {
                       e.stopPropagation();
                       onExpand(record, e);
-                    }} 
+                    }}
                   />
                 ) : (
-                  <RightOutlined 
-                    style={{ marginRight: 8, fontSize: '12px', cursor: 'pointer' }} 
+                  <RightOutlined
+                    style={{ marginRight: 8, fontSize: '12px', cursor: 'pointer' }}
                     onClick={(e) => {
                       e.stopPropagation();
                       onExpand(record, e);
-                    }} 
+                    }}
                   />
                 );
               }

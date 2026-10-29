@@ -65,6 +65,8 @@ export interface StrumentoAccessorio {
   descrizione: string;
   destinazione: string;
   famiglia: string;
+  garanziaFornitore: string | null;
+  garanziaEmme3: string | null;
   codiceProgetto: string;
   parentCodice?: string | null;
   tipologia: "Strumento" | "Accessorio";

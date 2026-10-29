@@ -19,6 +19,8 @@ interface FormValues {
   tipologia: "Strumento" | "Accessorio";
   descrizione: string;
   famiglia: string;
+  garanziaFornitore?: string | null;
+  garanziaEmme3?: string | null;
   destinazione: string;
   regione?: string | null;
   contatto?: string | null;
@@ -576,6 +578,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
           installatoSuStrumento: finalInstallatoSu,
           tipologia: calculatedTipologia,
           codArticolo: strumento.codArticolo || '',
+          garanziaFornitore: strumento.garanziaFornitore ?? '',
+          garanziaEmme3: strumento.garanziaEmme3 ?? '',
           venditaTerzi: Boolean(strumento.venditaTerzi),
           fornitoreOriginario: strumento.fornitoreOriginario || '',
           dismesso: Boolean(strumento.dismesso),
@@ -656,6 +660,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
         ...strumento,
         ...otherValues,
         codice: strumento.codice,
+        garanziaFornitore: otherValues.garanziaFornitore ? String(otherValues.garanziaFornitore).trim() : null,
+        garanziaEmme3: otherValues.garanziaEmme3 ? String(otherValues.garanziaEmme3).trim() : null,
         softwareFirmwareStrum: softwareList,
         configurazioni: configurazioniList,
         documenti: documentiList,
@@ -1111,8 +1117,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
 
   return (
     <div className="premium-card">
-      <div className="page-header" style={{ marginBottom: 20 }}>
-        <Space size="middle">
+      <div className="page-header" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: '24px' }}>
+        <Space size="middle" style={{ flexShrink: 0 }}>
           <Button
             className="btn-salva-strumento"
             icon={<SaveOutlined />}
@@ -1129,12 +1135,12 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
             Torna Indietro
           </Button>
         </Space>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <h2 className="page-title" style={{ margin: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 20px', flex: 1 }}>
+          <h2 className="page-title" style={{ margin: 0, lineHeight: 1.4 }}>
             Dettaglio {isAccessorio ? 'Accessorio' : 'Strumento'}: {strumento?.matricolaFornitore || ''} - {strumento?.modello || strumento?.descrizione || ''}
           </h2>
           {isDismesso && (
-            <Tag color="error" style={{ fontSize: '13px', padding: '2px 8px' }}>
+            <Tag color="error" style={{ fontSize: '13px', padding: '2px 8px', flexShrink: 0 }}>
               DISMESSO
             </Tag>
           )}
@@ -1144,6 +1150,9 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
       <Form form={form} layout="vertical">
         <ConfigProvider
           theme={{
+            token: {
+              zIndexPopupBase: 2500,
+            },
             components: {
               Tabs: {
                 cardBg: '#fafafa',
@@ -1177,13 +1186,13 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         <Col span={6}><Form.Item name="modello" label="Modello Strumento"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="famiglia" label="Famiglia"><Input /></Form.Item></Col>
                         <Col span={6}>
-                          <Form.Item 
-                            name="codArticolo" 
+                          <Form.Item
+                            name="codArticolo"
                             label="Codice Articolo"
                             tooltip={strumento?.codice ? `Codice Strumento: ${strumento.codice}` : undefined}
                           >
-                            <Input 
-                              readOnly 
+                            <Input
+                              readOnly
                               title={strumento?.codice ? `Codice Strumento: ${strumento.codice}` : undefined}
                               suffix={
                                 strumento?.codice ? (
@@ -1191,7 +1200,7 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                                     <InfoCircleOutlined style={{ color: '#1677ff', cursor: 'pointer' }} />
                                   </Tooltip>
                                 ) : null
-                              } 
+                              }
                             />
                           </Form.Item>
                         </Col>
@@ -1199,6 +1208,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         <Col span={6}><Form.Item name="codiceProgetto" label="Codice Progetto"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="matricolaInterna" label="Matricola Interna"><Input /></Form.Item></Col>
                         <Col span={6}><Form.Item name="matricolaFornitore" label="Matricola Fornitore"><Input /></Form.Item></Col>
+                        <Col span={6}><Form.Item name="garanziaFornitore" label="Garanzia Fornitore"><Input /></Form.Item></Col>
+                        <Col span={6}><Form.Item name="garanziaEmme3" label="Garanzia Emme3"><Input /></Form.Item></Col>
                         {isAccessorio && (
                           <Col span={6}>
                             <Form.Item name="installatoSuStrumento" label="Installato Su Strumento (Codice)">
@@ -1207,9 +1218,9 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                           </Col>
                         )}
                         <Col span={6}>
-                          <Form.Item name="venditaTerzi" label="Vendita a Terzi" valuePropName="checked">
-                            <Switch 
-                              checkedChildren="Sì" 
+                          <Form.Item name="venditaTerzi" label="Vendita di Terzi" valuePropName="checked">
+                            <Switch
+                              checkedChildren="Sì"
                               unCheckedChildren="No"
                               onChange={(checked) => {
                                 if (!checked) {
@@ -1221,10 +1232,10 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         </Col>
                         {isVenditaTerzi && (
                           <Col span={6}>
-                            <Form.Item 
-                              name="fornitoreOriginario" 
+                            <Form.Item
+                              name="fornitoreOriginario"
                               label="Fornitore Originario"
-                              rules={[{ required: true, message: 'Il Fornitore Originario è obbligatorio se vendita a terzi è attivo', whitespace: true }]}
+                              rules={[{ required: true, message: 'Il Fornitore Originario è obbligatorio se vendita di terzi è attivo', whitespace: true }]}
                             >
                               <Input placeholder="Es. Fornitore ABC" />
                             </Form.Item>
@@ -1232,8 +1243,8 @@ const StrumentoDetail = ({ codice, onNavigate }: Props) => {
                         )}
                         <Col span={6}>
                           <Form.Item name="dismesso" label="Dismesso" valuePropName="checked">
-                            <Switch 
-                              checkedChildren="Sì" 
+                            <Switch
+                              checkedChildren="Sì"
                               unCheckedChildren="No"
                             />
                           </Form.Item>

@@ -299,3 +299,11 @@
   vertical-align: middle !important;
 }
 }
+
+/* Assicura che i Drawer, i Dialog (Modal) e le relative maschere di Ant Design siano sempre sopra la sidebar e la navbar di ARXivar (z-index ~1030/1050) */
+.ant-drawer,
+.ant-drawer-mask,
+.ant-modal-wrap,
+.ant-modal-mask {
+  z-index: 2500;
+}
