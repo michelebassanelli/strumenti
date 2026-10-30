@@ -478,7 +478,7 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
 
         <div className="action-buttons">
           <Button onClick={handleTrasferisci}>
-            Trasferisci
+            Trasferisci Parco Macchine
           </Button>
           <Button onClick={() => {
             form.resetFields();
