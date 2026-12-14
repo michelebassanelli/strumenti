@@ -6,8 +6,8 @@
 export const CONFIG = {
   // Se true, l'applicazione utilizzerà dati fittizi locali invece di chiamare il server.
   // Di default legge dalla variabile d'ambiente VITE_USE_MOCK, altrimenti è true.
-  useMock: import.meta.env.VITE_USE_MOCK !== undefined 
-    ? import.meta.env.VITE_USE_MOCK === "true" 
+  useMock: import.meta.env.VITE_USE_MOCK !== undefined
+    ? import.meta.env.VITE_USE_MOCK === "true"
     : true,
 
   // URL di base per le API. Se vuoto, le chiamate saranno relative alla root dell'app.
@@ -26,7 +26,7 @@ export const CONFIG = {
   debugToken: import.meta.env.VITE_TOKEN || "",
 };
 
-export const DEFAULT_TRASFERISCI_URL = "https://documentale.emme3-srl.it/ARXivarNextWebPortal/#!/masks/2afb17edfc414f42ab1aef82806e0943/f7a211db424f445097cfb8269dad57e6";
+export const DEFAULT_TRASFERISCI_URL = "https://documentale.emme3-srl.it/ARXivarNextWebPortal/#!/pluginroutes/45678a7f0-da83-4be8-a143-52343ed3efc8";
 
 export interface RuntimeConfig {
   trasferisciUrl?: string;
