@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import type { StrumentoAccessorio } from "../types";
 
 const generaMockStrumenti = (): StrumentoAccessorio[] => {
@@ -109,6 +110,16 @@ const generaMockStrumenti = (): StrumentoAccessorio[] => {
       codiceCliente: cliente.cod,
       ragioneSocialeCliente: cliente.ragSoc,
       regione,
+      numeroContrattoManutenzione:
+        i % 3 === 0 ? null : `CTR-MAN-${2024 + (i % 3)}-${String(i).padStart(3, "0")}`,
+      durataContrattoManutenzione:
+        i % 3 === 0 ? null : i % 2 === 0 ? "24 Mesi" : "12 Mesi",
+      scadenzaContrattoManutenzione:
+        i % 3 === 0
+          ? null
+          : i % 3 === 1
+            ? dayjs().add((i % 12) + 1, "month").format("YYYY-MM-DD")
+            : dayjs().subtract((i % 10) + 1, "month").format("YYYY-MM-DD"),
       contatto,
       venditaTerzi: i % 2 === 0,
       fornitoreOriginario: i % 2 === 0 ? `Fornitore Orig ${i}` : null,

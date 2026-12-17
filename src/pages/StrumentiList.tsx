@@ -345,12 +345,34 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
       render: (text: string) => text || '-',
     },
     {
-      title: 'Regione',
-      dataIndex: 'regione',
-      key: 'regione',
-      width: 120,
-      ellipsis: true,
-      render: (text: string) => text || '-',
+      title: 'Contratto Manutenzione',
+      align: 'center' as const,
+      children: [
+        {
+          title: 'Numero',
+          dataIndex: 'numeroContrattoManutenzione',
+          key: 'numeroContrattoManutenzione',
+          width: 150,
+          ellipsis: true,
+          render: (text: string | null | undefined) => text || '-',
+        },
+        {
+          title: 'Durata',
+          dataIndex: 'durataContrattoManutenzione',
+          key: 'durataContrattoManutenzione',
+          width: 110,
+          align: 'center' as const,
+          render: (text: string | null | undefined) => text || '-',
+        },
+        {
+          title: 'Scadenza',
+          dataIndex: 'scadenzaContrattoManutenzione',
+          key: 'scadenzaContrattoManutenzione',
+          width: 120,
+          align: 'center' as const,
+          render: (text: string | null | undefined) => text ? dayjs(text).format('DD/MM/YYYY') : '-',
+        },
+      ],
     },
     {
       title: 'Fornitore',
@@ -517,7 +539,15 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
             dataSource={treeData}
             rowKey="codice"
             loading={isFetching}
-            scroll={{ x: 2050 }}
+            scroll={{ x: 2300 }}
+            rowClassName={(record) => {
+              if (!record.scadenzaContrattoManutenzione) return '';
+              const scadenza = dayjs(record.scadenzaContrattoManutenzione);
+              if (!scadenza.isValid()) return '';
+              return scadenza.isBefore(dayjs(), 'day')
+                ? 'row-contratto-scaduto'
+                : 'row-contratto-valido';
+            }}
             pagination={{
               pageSize: 10,
               showSizeChanger: true,

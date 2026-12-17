@@ -80,6 +80,9 @@ export interface StrumentoAccessorio {
   codiceCliente?: string | null;
   ragioneSocialeCliente?: string | null;
   regione?: string | null;
+  numeroContrattoManutenzione?: string | null;
+  durataContrattoManutenzione?: string | null;
+  scadenzaContrattoManutenzione?: string | null;
   contatto?: string | null;
   numeroCertificazione?: string | null;
   dataCertificazione?: string | null;
@@ -105,7 +108,9 @@ export interface ElencoStrumenti {
   descrizione: string;
   destinazione: string;
   cliente: string;
-  regione?: string | null;
+  numeroContrattoManutenzione?: string | null;
+  durataContrattoManutenzione?: string | null;
+  scadenzaContrattoManutenzione?: string | null;
   fornitore: string;
   dataInstallazione: string;
   dataAssistenza: string;

@@ -298,6 +298,29 @@
   padding: 8px 10px !important;
   vertical-align: middle !important;
 }
+
+/* Evidenziazione righe in base alla validità del contratto di manutenzione */
+.ant-table-tbody > tr.row-contratto-valido > td,
+.ant-table-tbody > tr.row-contratto-valido > td.ant-table-cell-fix-left {
+  background-color: #f6ffed !important;
+}
+
+.ant-table-tbody > tr.row-contratto-valido:hover > td,
+.ant-table-tbody > tr.row-contratto-valido:hover > td.ant-table-cell-fix-left,
+.ant-table-tbody > tr.row-contratto-valido > td.ant-table-cell-row-hover {
+  background-color: #d9f7be !important;
+}
+
+.ant-table-tbody > tr.row-contratto-scaduto > td,
+.ant-table-tbody > tr.row-contratto-scaduto > td.ant-table-cell-fix-left {
+  background-color: #fff2f0 !important;
+}
+
+.ant-table-tbody > tr.row-contratto-scaduto:hover > td,
+.ant-table-tbody > tr.row-contratto-scaduto:hover > td.ant-table-cell-fix-left,
+.ant-table-tbody > tr.row-contratto-scaduto > td.ant-table-cell-row-hover {
+  background-color: #ffccc7 !important;
+}
 }
 
 /* Assicura che i Drawer, i Dialog (Modal) e le relative maschere di Ant Design siano sempre sopra la sidebar e la navbar di ARXivar (z-index ~1030/1050) */
