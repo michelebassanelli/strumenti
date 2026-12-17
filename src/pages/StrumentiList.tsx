@@ -7,6 +7,7 @@ import {
   DeploymentUnitOutlined,
   NodeIndexOutlined,
   DownOutlined,
+  UpOutlined,
   RightOutlined
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
@@ -59,6 +60,16 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
   });
 
   const [trasferisciUrl, setTrasferisciUrl] = useState<string>(DEFAULT_TRASFERISCI_URL);
+  const [showMoreFilters, setShowMoreFilters] = useState<boolean>(() => Boolean(
+    (activeFilters?.venditaTerzi !== undefined && activeFilters?.venditaTerzi !== null) ||
+    activeFilters?.fornitoreOriginario ||
+    activeFilters?.modello ||
+    activeFilters?.descrizione ||
+    activeFilters?.famiglia ||
+    activeFilters?.codiceProgetto ||
+    activeFilters?.matricolaInterna ||
+    activeFilters?.matricolaFornitore
+  ));
 
   useEffect(() => {
     loadRuntimeConfig().then((cfg) => {
@@ -411,13 +422,13 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
             <Form.Item name="regione" label="Regione">
               <Input placeholder="Es. Lombardia" allowClear />
             </Form.Item>
-            <Form.Item name="venditaTerzi" label="Vendita di Terzi">
+            <Form.Item name="venditaTerzi" label="Vendita di Terzi" hidden={!showMoreFilters}>
               <Select allowClear placeholder="Tutti">
                 <Select.Option value="true">Sì</Select.Option>
                 <Select.Option value="false">No</Select.Option>
               </Select>
             </Form.Item>
-            <Form.Item name="fornitoreOriginario" label="Fornitore Originario">
+            <Form.Item name="fornitoreOriginario" label="Fornitore Originario" hidden={!showMoreFilters}>
               <Input placeholder="Es. Fornitore ABC" allowClear />
             </Form.Item>
           </div>
@@ -440,22 +451,22 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
             <Form.Item name="codiceStrumento" label="Codice Strumento">
               <Input placeholder="Es. STR-0001" allowClear />
             </Form.Item>
-            <Form.Item name="modello" label="Modello Strumento">
+            <Form.Item name="modello" label="Modello Strumento" hidden={!showMoreFilters}>
               <Input placeholder="Es. Modello-X1" allowClear />
             </Form.Item>
-            <Form.Item name="descrizione" label="Descrizione">
+            <Form.Item name="descrizione" label="Descrizione" hidden={!showMoreFilters}>
               <Input placeholder="Inserisci descrizione" allowClear />
             </Form.Item>
-            <Form.Item name="famiglia" label="Famiglia">
+            <Form.Item name="famiglia" label="Famiglia" hidden={!showMoreFilters}>
               <Input placeholder="Es. Chimica" allowClear />
             </Form.Item>
-            <Form.Item name="codiceProgetto" label="Codice Progetto">
+            <Form.Item name="codiceProgetto" label="Codice Progetto" hidden={!showMoreFilters}>
               <Input placeholder="Es. PRJ-001" allowClear />
             </Form.Item>
-            <Form.Item name="matricolaInterna" label="Matricola Interna">
+            <Form.Item name="matricolaInterna" label="Matricola Interna" hidden={!showMoreFilters}>
               <Input placeholder="Es. MAT-001" allowClear />
             </Form.Item>
-            <Form.Item name="matricolaFornitore" label="Matricola Fornitore">
+            <Form.Item name="matricolaFornitore" label="Matricola Fornitore" hidden={!showMoreFilters}>
               <Input placeholder="Es. FRN-SN-001" allowClear />
             </Form.Item>
           </div>
@@ -477,6 +488,13 @@ const StrumentiList = ({ onNavigate, activeFilters, setActiveFilters }: Props) =
         </div>
 
         <div className="action-buttons">
+          <Button
+            onClick={() => setShowMoreFilters((prev) => !prev)}
+            icon={showMoreFilters ? <UpOutlined /> : <DownOutlined />}
+            style={{ marginRight: 'auto' }}
+          >
+            {showMoreFilters ? 'Meno filtri' : 'Altri filtri'}
+          </Button>
           <Button onClick={handleTrasferisci}>
             Trasferisci Parco Macchine
           </Button>
